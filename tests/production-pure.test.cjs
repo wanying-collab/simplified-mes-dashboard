@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const pages=require('../scripts/build-pages-preview.cjs'),{functionText}=require('../scripts/production-classification.cjs');
 test('pure promotion preserves core functions, original exports, settings and preview isolation',()=>{
-  const before=pages.pairingRelease(),after=pages.pureRelease(),a=before.get('assets/simple-mes.js').toString(),b=after.get('assets/simple-mes.js').toString();
+  const before=pages.pairingRelease(),after=pages.productionRelease(),a=before.get('assets/simple-mes.js').toString(),b=after.get('assets/simple-mes.js').toString();
   for(const [,name]of a.matchAll(/^  function (\w+)\(/gm)){
     if(['renderShell','renderAll'].includes(name))continue;
     const line=a.split('\n').find(l=>l.startsWith('  function '+name+'('));
