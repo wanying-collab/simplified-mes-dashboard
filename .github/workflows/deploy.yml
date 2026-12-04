@@ -34,9 +34,12 @@ jobs:
           node --check assets/simple-mes.js
           node --check assets/google-sheets-sync.js
           node --check assets/product-spec-classification.js
+          node --check assets/pure-processing.js
+          node --check assets/pure-processing-panel.js
+          node --check assets/pure-analysis-views.js
           node --test tests/*.test.cjs
 
-      - name: Verify protected production and stage parallel processing release
+      - name: Verify protected production and stage additive pure processing release
         run: |
           node scripts/build-pages-preview.cjs --verify-live
           node --check _site/assets/simple-mes.js
