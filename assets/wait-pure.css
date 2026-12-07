@@ -1,0 +1,8 @@
+.wp-value { white-space: nowrap; border-left: 1px solid #ddd3ea; }
+.wp-pending { background: #fff5d8; }
+.wp-note { padding: 10px 14px; border-left: 3px solid #8663b3; background: #f6f2fa; font-size: 13px; line-height: 1.7; }
+.wp-machine-detail { min-width: 360px; font-size: 12px; line-height: 1.8; }
+.wp-lines { white-space: pre-line; }
+.table-shell table[data-wp-head] { width: max-content; min-width: 100%; table-layout: auto; }
+.table-shell table[data-wp-head] th[data-wp-added] { min-width: 132px; max-width: 180px; white-space: normal; word-break: keep-all; }
+.table-shell [data-wp-field="reason"], .table-shell [data-wp-field="comparison"] { min-width: 280px; max-width: 420px; white-space: pre-line; overflow-wrap: anywhere; }

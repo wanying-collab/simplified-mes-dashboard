@@ -5,6 +5,7 @@ const { execFileSync } = require('node:child_process');
 const promotion = require('./production-classification.cjs');
 const pairing = require('./production-pairing.cjs');
 const pure = require('./production-pure.cjs');
+const waitPure = require('./production-wait-pure.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const PRODUCTION_REF = 'e462853041d13dc8a7b0338207228f1bb3be9cd9';
@@ -34,7 +35,8 @@ const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex'
 const baseline = (name) => execFileSync('git', ['show', `${PRODUCTION_REF}:${name}`], { cwd: ROOT, maxBuffer: 16 * 1024 * 1024 });
 const classificationRelease = () => promotion.createProductionRelease(ROOT, baseline, PUBLIC_FILES);
 const pairingRelease = () => pairing.promote(ROOT, classificationRelease());
-const productionRelease = () => pure.promote(ROOT, pairingRelease());
+const pureRelease = () => pure.promote(ROOT, pairingRelease());
+const productionRelease = () => waitPure.promote(ROOT, pureRelease());
 const previousProductionRelease = () => promotion.createProductionRelease(ROOT, baseline, PUBLIC_FILES, false);
 
 function previewJavaScript(source) {
@@ -59,21 +61,17 @@ function previewHtml(source) {
 }
 
 async function verifyLiveProduction(fetchImpl = fetch) {
-  const approved = productionRelease();
-  const classified = classificationRelease();
-  const old = pairingRelease();
-  let matching = [approved, old, pairing.promote(ROOT, classified, true), classified, previousProductionRelease()];
-  let matchesRollbackFrom = true;
-  for (const name of [...old.keys()].filter((name) => name !== '.nojekyll')) {
+  const approved = productionRelease(), previous = pureRelease(), classified = classificationRelease();
+  let matching = [approved, previous, pairingRelease(), classified, previousProductionRelease()];
+  for (const name of [...classified.keys()].filter((name) => name !== '.nojekyll')) {
     const response = await fetchImpl(`${SITE_URL}${name}?production-check=${Date.now()}`, { signal: AbortSignal.timeout(30000), cache: 'no-store' });
     if (!response.ok) throw new Error(`Cannot verify production ${name}: HTTP ${response.status}`);
     const live = Buffer.from(await response.arrayBuffer());
     matching = matching.filter(release => release.has(name) && sha256(live) === sha256(release.get(name)));
-    matchesRollbackFrom = matchesRollbackFrom && sha256(live) === (ROLLBACK_FROM_HASHES[name] || sha256(approved.get(name)));
-    if (!matching.length && !matchesRollbackFrom) throw new Error(`Production changed; refusing to overwrite: ${name}`);
+    if (!matching.length) throw new Error(`Production changed; refusing to overwrite: ${name}`);
   }
-  if(matching.includes(approved) || matchesRollbackFrom)for(const [name,bytes]of approved){
-    if(old.has(name))continue;
+  for(const [name,bytes]of matching[0]){
+    if(classified.has(name))continue;
     const response=await fetchImpl(`${SITE_URL}${name}?production-check=${Date.now()}`,{signal:AbortSignal.timeout(30000),cache:'no-store'});
     if(!response.ok||sha256(Buffer.from(await response.arrayBuffer()))!==sha256(bytes))throw Error('Production changed; refusing to overwrite: '+name);
   }
@@ -88,7 +86,7 @@ function build(output = path.join(ROOT, '_site')) {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, bytes);
   };
-  manifest.productionPromotion = pairing.REVISION+'+'+pure.REVISION;
+  manifest.productionPromotion = pairing.REVISION+'+'+pure.REVISION+'+'+waitPure.REVISION;
   // The preview bundle is never copied over production.
   for (const [name, bytes] of productionRelease()) {
     write(name, bytes);
@@ -114,4 +112,4 @@ if (require.main === module) {
     }
   })().catch((error) => { console.error(error.message); process.exitCode = 1; });
 }
-module.exports = { ROOT, PRODUCTION_REF, SITE_URL, PREVIEW_PATH, PUBLIC_FILES, PREVIEW_FILES, STORAGE_KEYS, sha256, baseline, classificationRelease, pairingRelease, productionRelease, previousProductionRelease, previewJavaScript, previewHtml, verifyLiveProduction, build };
+module.exports = { ROOT, PRODUCTION_REF, SITE_URL, PREVIEW_PATH, PUBLIC_FILES, PREVIEW_FILES, STORAGE_KEYS, sha256, baseline, classificationRelease, pairingRelease, pureRelease, productionRelease, previousProductionRelease, previewJavaScript, previewHtml, verifyLiveProduction, build };
