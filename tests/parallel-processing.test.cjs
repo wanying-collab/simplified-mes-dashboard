@@ -6,7 +6,12 @@ const source = pages.productionRelease().get('assets/simple-mes.js').toString('u
 const row = (machine, action, at, person='甲', order='TEST') => ({設備編號:machine,設備名稱:machine==='ACME'?'CNC立式車床':'人工站',製令單號:order,使用者:person,品名規格:'驗證產品',動作狀態:action,紀錄時間:at.includes('/')?at:'2026/11/02 '+at});
 const run = (rows, code=source) => {
   const table={innerHTML:''};
-  const mes=load(code,undefined,{document:{getElementById:id=>id==='flowTable'?table:null}});
+  const mes=load(code,undefined,{window:{
+    MESEffectiveWait:require('../assets/effective-wait-primary.js'),
+    MESWaitPure:require('../assets/wait-pure-comparison.js'),
+    MESPureProcessing:require('../assets/pure-processing.js'),
+    MESPurePanel:{settings:()=>require('../assets/pure-processing.js').config()},
+  },document:{getElementById:id=>id==='flowTable'?table:null}});
   mes.analyzeRows(structuredClone(rows),'fixture');
   const orders=mes.buildWorkOrders(mes.state.validRecords);
   assert.deepEqual(JSON.parse(JSON.stringify(mes.state.rawRows)),rows);

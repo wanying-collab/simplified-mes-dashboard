@@ -6,6 +6,7 @@ const promotion = require('./production-classification.cjs');
 const pairing = require('./production-pairing.cjs');
 const pure = require('./production-pure.cjs');
 const waitPure = require('./production-wait-pure.cjs');
+const effectiveWait = require('./production-effective-wait.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const PRODUCTION_REF = 'e462853041d13dc8a7b0338207228f1bb3be9cd9';
@@ -36,7 +37,16 @@ const baseline = (name) => execFileSync('git', ['show', `${PRODUCTION_REF}:${nam
 const classificationRelease = () => promotion.createProductionRelease(ROOT, baseline, PUBLIC_FILES);
 const pairingRelease = () => pairing.promote(ROOT, classificationRelease());
 const pureRelease = () => pure.promote(ROOT, pairingRelease());
-const productionRelease = () => waitPure.promote(ROOT, pureRelease());
+const comparisonRelease = () => waitPure.promote(ROOT, pureRelease());
+const productionRelease = () => effectiveWait.promote(ROOT, comparisonRelease());
+function previousComparisonRelease() {
+  const files=comparisonRelease();
+  for(const name of ['wait-pure-comparison.js','wait-pure-panel.js','wait-pure-support.js','wait-pure.css'])files.set('assets/'+name,execFileSync('git',['show','abf41629dfd53924f7c6a4687c9f5cfdf216d085:assets/'+name],{cwd:ROOT,maxBuffer:16*1024*1024}));
+  for(const entry of ['portal-x7k9m4q2/index.html','portal-X7K9M4Q2.html']){
+    let html=files.get(entry).toString();for(const [name,bytes]of files)if(name.startsWith('assets/')&&/\.(js|css)$/.test(name))html=html.replace(new RegExp(name.replaceAll('.','\\.')+'(?:\\?[^"\\s]*)?','g'),name+'?v='+sha256(bytes).slice(0,12));files.set(entry,Buffer.from(html));
+  }
+  return files;
+}
 const previousProductionRelease = () => promotion.createProductionRelease(ROOT, baseline, PUBLIC_FILES, false);
 
 function previewJavaScript(source) {
@@ -62,7 +72,7 @@ function previewHtml(source) {
 
 async function verifyLiveProduction(fetchImpl = fetch) {
   const approved = productionRelease(), previous = pureRelease(), classified = classificationRelease();
-  let matching = [approved, previous, pairingRelease(), classified, previousProductionRelease()];
+  let matching = [approved, previousComparisonRelease(), previous, pairingRelease(), classified, previousProductionRelease()];
   for (const name of [...classified.keys()].filter((name) => name !== '.nojekyll')) {
     const response = await fetchImpl(`${SITE_URL}${name}?production-check=${Date.now()}`, { signal: AbortSignal.timeout(30000), cache: 'no-store' });
     if (!response.ok) throw new Error(`Cannot verify production ${name}: HTTP ${response.status}`);
@@ -86,7 +96,7 @@ function build(output = path.join(ROOT, '_site')) {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, bytes);
   };
-  manifest.productionPromotion = pairing.REVISION+'+'+pure.REVISION+'+'+waitPure.REVISION;
+  manifest.productionPromotion = pairing.REVISION+'+'+pure.REVISION+'+'+waitPure.REVISION+'+'+effectiveWait.REVISION;
   // The preview bundle is never copied over production.
   for (const [name, bytes] of productionRelease()) {
     write(name, bytes);
@@ -112,4 +122,4 @@ if (require.main === module) {
     }
   })().catch((error) => { console.error(error.message); process.exitCode = 1; });
 }
-module.exports = { ROOT, PRODUCTION_REF, SITE_URL, PREVIEW_PATH, PUBLIC_FILES, PREVIEW_FILES, STORAGE_KEYS, sha256, baseline, classificationRelease, pairingRelease, pureRelease, productionRelease, previousProductionRelease, previewJavaScript, previewHtml, verifyLiveProduction, build };
+module.exports = { ROOT, PRODUCTION_REF, SITE_URL, PREVIEW_PATH, PUBLIC_FILES, PREVIEW_FILES, STORAGE_KEYS, sha256, baseline, classificationRelease, pairingRelease, pureRelease, comparisonRelease, previousComparisonRelease, productionRelease, previousProductionRelease, previewJavaScript, previewHtml, verifyLiveProduction, build };

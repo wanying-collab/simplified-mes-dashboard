@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const pages=require('../scripts/build-pages-preview.cjs'),{functionText}=require('../scripts/production-classification.cjs');
 test('comparison promotion keeps every core calculation and original export function unchanged',()=>{
- const before=pages.pureRelease(),after=pages.productionRelease(),a=before.get('assets/simple-mes.js').toString(),b=after.get('assets/simple-mes.js').toString();
+ const before=pages.pureRelease(),after=pages.comparisonRelease(),a=before.get('assets/simple-mes.js').toString(),b=after.get('assets/simple-mes.js').toString();
  const changed=new Set(['renderAll','renderFlowTable','renderScheduleTable','renderStandardTable','renderComparisonSection','renderProductFlowAnalysisSection','renderMachineUsageSection','renderProductOperatorSection','renderWaitingAnalytics','appendPureProcessingSheets','buildAnalysisDirectory','setupSectionNavigation','bindEvents']);
  for(const [,name]of a.matchAll(/^\s{2,4}function (\w+)\(/gm)){
   if(changed.has(name))continue;

@@ -1,0 +1,7 @@
+#machine-iqr-alerts{scroll-margin-top:24px}
+#machine-iqr-alerts button{cursor:pointer}
+.iqr-yellow,.iqr-yellow td{background:#fff0b5!important;color:#4d3900!important}
+.iqr-red,.iqr-red td{background:#f8baba!important;color:#650d0d!important}
+#iqr-bell{background:#f0e4fa;border:1px solid #c4a6d7;border-radius:10px;padding:9px 12px;cursor:pointer}
+#machine-iqr-alerts .table-shell{overflow:auto;max-height:620px}
+#machine-iqr-alerts th{white-space:nowrap}

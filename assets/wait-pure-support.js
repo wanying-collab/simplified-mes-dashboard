@@ -29,14 +29,14 @@
         let reason = '';
         if (machineId(fromId) === machineId(toId)) reason = '同機台續工，不計站間等待';
         else if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) reason = '時間無效／倒置';
-        else if (from.length !== 1 || to.length !== 1 || !paired(from[0], order) || !paired(to[0], order)) reason = '前後站配對不完整／待確認';
+        else if (from.length !== 1 || to.length !== 1 || !paired(from[0], order) || !paired(to[0], order)) reason = '前後站配對不完整';
         else if (stations.filter(s => s.endAt && +s.endAt === a && paired(s, order)).length > 1) reason = '多台同時結束，無法確認前站';
         else if (stations.some(s => +s.startAt < b && (!s.endAt || +s.endAt > a))) reason = '平行或未封閉加工，無法確認等待';
-        else if ((order.eventIssues || []).some(r => +r.recordedAt > a && +r.recordedAt < b)) reason = '等待期間有配對異常／待確認';
+        else if ((order.eventIssues || []).some(r => +r.recordedAt > a && +r.recordedAt < b)) reason = '等待期間有配對異常';
         else if ((order.unpairedSegments || []).some(s => {
           const later = (order.rawRecords || []).filter(r => r.machineId === s.machineId && +r.recordedAt > +s.startAt).sort((x, y) => x.recordedAt - y.recordedAt)[0];
           return +s.startAt < b && (!later || +later.recordedAt > a);
-        })) reason = '等待期間有未配對加工段／待確認';
+        })) reason = '等待期間有未配對加工段';
         result.push({ id, workOrderNo: order.workOrderNo, productSpec: order.productSpec, fromId, toId,
           fromLabel: t.fromStation, toLabel: t.toStation, startAt: t.fromEndTime, endAt: t.toStartTime,
           calendarMs: t.waitingMs, reliable: !reason, reason });
