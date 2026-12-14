@@ -1,0 +1,8 @@
+.continuous-setup-trial { margin-top: 22px; padding: 16px; border: 1px solid #cab7e8; border-radius: 12px; background: #fcfaff; }
+.continuous-setup-trial > summary { color: #643b8f; font-weight: 700; cursor: pointer; }
+.continuous-setup-trial th { min-width: 128px; white-space: normal; word-break: keep-all; }
+.continuous-setup-trial td { vertical-align: top; min-width: 128px; }
+.continuous-setup-trial td:nth-child(2), .continuous-setup-trial td:last-child { min-width: 260px; max-width: 380px; overflow-wrap: anywhere; }
+.continuous-setup-trial label { display: inline-block; margin: 8px; }
+.continuous-setup-trial input, .continuous-setup-trial select { max-width: 100%; }
+.continuous-setup-trial button { margin: 6px; }
