@@ -77,22 +77,26 @@ function previewHtml(source) {
 
 async function verifyLiveProduction(fetchImpl = fetch) {
   const approved = productionRelease(), previous = pureRelease(), classified = classificationRelease();
-  const prior = new Map(approved);
-  for (const file of ['assets/wait-pure-panel.js', 'assets/wait-pure.css']) {
-    prior.set(file, execFileSync('git', ['show', '2087f25f234643528e0c526ac2e5b8087caa3b9a:' + file], { cwd: ROOT }));
-  }
-  let matching = [approved, refreshAssetHashes(prior), primaryWaitRelease(), previousComparisonRelease(), previous, pairingRelease(), classified, previousProductionRelease()];
+  const hashes = files => new Map([...files].map(([name, bytes]) => [name, sha256(bytes)]));
+  // Published efa58cb: the generated script and both versioned entry points also changed.
+  const prior = hashes(approved);
+  prior.set('portal-X7K9M4Q2.html', 'e14e0bd4f5ca09fa504e41f98e187c1e30fcfdb3392ff42e18887d3877c68ced');
+  prior.set('portal-x7k9m4q2/index.html', 'f8e3341cb91710b1630d676071402cf055d938e0c07e2e7050b6af0cf813c393');
+  prior.set('assets/simple-mes.js', '5aa7dac8039baf96a7d5b2bb3e5869fce0b95c7e38d29aaba108ed6ef4d67c9c');
+  prior.set('assets/wait-pure-panel.js', '1abfbe0560cad7addf2c6133e8dfad1b91ab1c45e4dbf0a34c920b304d9f99ba');
+  let matching = [approved, primaryWaitRelease(), previousComparisonRelease(), previous, pairingRelease(), classified, previousProductionRelease()].map(hashes);
+  matching.push(prior);
   for (const name of [...classified.keys()].filter((name) => name !== '.nojekyll')) {
     const response = await fetchImpl(`${SITE_URL}${name}?production-check=${Date.now()}`, { signal: AbortSignal.timeout(30000), cache: 'no-store' });
     if (!response.ok) throw new Error(`Cannot verify production ${name}: HTTP ${response.status}`);
     const live = Buffer.from(await response.arrayBuffer());
-    matching = matching.filter(release => release.has(name) && sha256(live) === sha256(release.get(name)));
+    matching = matching.filter(release => sha256(live) === release.get(name));
     if (!matching.length) throw new Error(`Production changed; refusing to overwrite: ${name}`);
   }
-  for(const [name,bytes]of matching[0]){
+  for(const [name,hash]of matching[0]){
     if(classified.has(name))continue;
     const response=await fetchImpl(`${SITE_URL}${name}?production-check=${Date.now()}`,{signal:AbortSignal.timeout(30000),cache:'no-store'});
-    if(!response.ok||sha256(Buffer.from(await response.arrayBuffer()))!==sha256(bytes))throw Error('Production changed; refusing to overwrite: '+name);
+    if(!response.ok||sha256(Buffer.from(await response.arrayBuffer()))!==hash)throw Error('Production changed; refusing to overwrite: '+name);
   }
   // Both the application and module must belong to one complete approved release.
 }

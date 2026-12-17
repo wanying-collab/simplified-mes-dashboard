@@ -32,7 +32,30 @@ function promote(ROOT,previous){
  edit('appendPureProcessingSheets',s=>once(s,'    if(sheets.orphanEvents.length)', '    appendWaitPureSheets(workbook,orders);\n    if(sheets.orphanEvents.length)'));
  source=once(source,'    renderPureProcessing(view);','    renderPureProcessing(view);\n    window.MESWaitPurePanel.refresh(getWaitPureAnalysis(),getPureProcessingAnalysis(view.filteredWorkOrders),view);\n    setupSectionNavigation();');
  source=once(source,'  renderAll();\n  setupSectionNavigation();','  renderAll();');
- // Only annotate original rows; keep calculations, existing cells and export functions intact.
+ // Extend each route before both sheets are styled; routes can have different widths.
+ edit('buildProductFlowExportSheets',s=>{
+   s=once(s,'    const detailRows = [];',`    const detailRows = [];
+    const pureByOrder = new Map(getWaitPureAnalysis().orders.map(r => [r.workOrderNo, r]));
+    const extra = window.MESWaitPure.COLUMNS.filter(([key]) =>
+      ['deductionMs', 'netMs', 'originalUnitMs', 'pureUnitMs'].includes(key));`);
+   const header='const headerRow = tableModel.headerColumns.map((column) => column.headerLabel);';
+   return once(s,header,header+`
+        headerRow.push(...extra.map(([, label]) => label));
+        tableModel.bodyRows.forEach((row, index) => {
+          const record = pureByOrder.get(routeGroup.orders[index].workOrderNo);
+          row.push(...extra.map(([key]) => {
+            const ms = record?.[key];
+            return window.MESWaitPure.number(ms) ? ms / 86400000 : null;
+          }));
+        });`);
+ });
+ edit('applyProductFlowSheetStyle',s=>{
+   s=once(s,'cell.value = text;',`const duration = role === "body" && typeof value === "number";
+        cell.value = duration ? value : text;
+        if (duration) cell.numFmt = "[h]:mm:ss";
+        if (role === "header" && colIndex >= row.length - 4) widths[colIndex] = Math.max(widths[colIndex], 22);`);
+   return once(s,'isDurationString(text) ||','(role === "body" && colIndex >= row.length - 4) || isDurationString(text) ||');
+ });
  edit('renderFlowTable',s=>once(s,'<tr>\n            <td class="mono primary-text">${escapeHtml(order.workOrderNo)}','<tr data-wp-order="${escapeHtml(order.workOrderNo)}">\n            <td class="mono primary-text">${escapeHtml(order.workOrderNo)}'));
  edit('renderScheduleTable',s=>once(s,'<tr>\n            <td class="mono primary-text">${escapeHtml(row.workOrderNo)}','<tr data-wp-order="${escapeHtml(row.workOrderNo)}">\n            <td class="mono primary-text">${escapeHtml(row.workOrderNo)}'));
  edit('renderStandardTable',s=>once(s,'<tr>\n            <td class="primary-text">${escapeHtml(item.productSpec)}','<tr data-wp-product="${escapeHtml(item.productSpec)}">\n            <td class="primary-text">${escapeHtml(item.productSpec)}'));

@@ -72,7 +72,7 @@
     const columns=W.COLUMNS.filter(([k])=>['deductionMs','netMs','originalUnitMs','pureUnitMs'].includes(k));
     const maps=new Map(result.orders.map(r=>[r.workOrderNo,r])),labels=columns.map(([k,l])=>l+(k.endsWith('Ms')?'(小時)':''));
     // Append only: every pre-existing cell and all raw/annual sheets remain untouched.
-    const names=new Set(['製令單彙總','品名規格流程分析','品名規格流程統計']);
+    const names=new Set(['製令單彙總']);
     for(const sheet of book.worksheets){
       if(!names.has(sheet.name))continue;
       const offset=sheet.columnCount;
