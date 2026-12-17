@@ -27,7 +27,7 @@
       row.append(cell);
     }
     const machines=new Map(V.build(scopedPure).machines.map(r=>[P.machineId(r.machineId),r]));
-    for(const row of document.querySelectorAll('[data-wp-machine]')){
+    for(const row of document.querySelectorAll('tr[data-wp-machine]')){
       const m=machines.get(P.machineId(row.dataset.wpMachine));
       add(row,[['deductionMs','可試算換模扣除'],['netMs','可試算純加工'],['sampleCount','可試算工序數'],['excludedCount','未納入工序數'],['shareText','同集合原始／純加工占比']],m?{...m,shareText:`${((m.originalShare||0)*100).toFixed(2)}% / ${((m.netShare||0)*100).toFixed(2)}%`}:{shareText:'無可試算資料'});
     }

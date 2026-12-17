@@ -44,6 +44,9 @@ const productionRelease = () => continuousSetup(primaryWaitRelease(), ROOT);
 function previousComparisonRelease() {
   const files=comparisonRelease();
   for(const name of ['wait-pure-comparison.js','wait-pure-panel.js','wait-pure-support.js','wait-pure.css'])files.set('assets/'+name,execFileSync('git',['show','abf41629dfd53924f7c6a4687c9f5cfdf216d085:assets/'+name],{cwd:ROOT,maxBuffer:16*1024*1024}));
+  return refreshAssetHashes(files);
+}
+function refreshAssetHashes(files) {
   for(const entry of ['portal-x7k9m4q2/index.html','portal-X7K9M4Q2.html']){
     let html=files.get(entry).toString();for(const [name,bytes]of files)if(name.startsWith('assets/')&&/\.(js|css)$/.test(name))html=html.replace(new RegExp(name.replaceAll('.','\\.')+'(?:\\?[^"\\s]*)?','g'),name+'?v='+sha256(bytes).slice(0,12));files.set(entry,Buffer.from(html));
   }
@@ -74,7 +77,11 @@ function previewHtml(source) {
 
 async function verifyLiveProduction(fetchImpl = fetch) {
   const approved = productionRelease(), previous = pureRelease(), classified = classificationRelease();
-  let matching = [approved, primaryWaitRelease(), previousComparisonRelease(), previous, pairingRelease(), classified, previousProductionRelease()];
+  const prior = new Map(approved);
+  for (const file of ['assets/wait-pure-panel.js', 'assets/wait-pure.css']) {
+    prior.set(file, execFileSync('git', ['show', 'e761fe4c022edbe461aaed515fc97d5f91cc93fe:' + file], { cwd: ROOT }));
+  }
+  let matching = [approved, refreshAssetHashes(prior), primaryWaitRelease(), previousComparisonRelease(), previous, pairingRelease(), classified, previousProductionRelease()];
   for (const name of [...classified.keys()].filter((name) => name !== '.nojekyll')) {
     const response = await fetchImpl(`${SITE_URL}${name}?production-check=${Date.now()}`, { signal: AbortSignal.timeout(30000), cache: 'no-store' });
     if (!response.ok) throw new Error(`Cannot verify production ${name}: HTTP ${response.status}`);
