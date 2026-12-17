@@ -13,8 +13,28 @@
     }
     for(const [key]of columns){const cell=document.createElement('td');cell.dataset.wpAdded='1';cell.dataset.wpField=key;cell.className='wp-value';cell.textContent=display(key,data?.[key]);if(data?.status?.includes('待確認')||data?.status?.includes('不完整'))cell.classList.add('wp-pending');row.append(cell);}
   }
+  function showFlowAverages(map){
+    for(const summary of document.querySelectorAll('#productFlowAnalysisSection .product-flow-group-summary')){
+      const ids=new Set([...summary.parentElement.querySelectorAll('tr[data-wp-flow]')].map(row=>row.dataset.wpFlow));
+      let total=0,count=0,quantity=0;
+      for(const id of ids){
+        const r=map.get(id);
+        if(!r?.originalSampleEligible||!r.sampleEligible||!W.number(r.netMs)||!Number.isFinite(r.quantity)||r.quantity<=0)continue;
+        total+=r.netMs;
+        quantity+=r.quantity;
+        count++;
+      }
+      for(const [card,label,divisor] of [[summary.firstElementChild,'平均純加工工時',count],[summary.lastElementChild,'平均單件純加工工時',quantity]]){
+        const note=document.createElement('small');
+        note.className='wp-flow-average';
+        note.textContent=label+' '+(divisor?duration(total/divisor):'—');
+        card.append(note);
+      }
+    }
+  }
   function refresh(result,scopedPure,view){
     const map=new Map(result.orders.map(r=>[r.workOrderNo,r]));
+    showFlowAverages(map);
     for(const row of document.querySelectorAll('[data-wp-order]')){
       const r=map.get(row.dataset.wpOrder);if(!r)continue;
       const columns=W.COLUMNS.filter(([k])=>['deductionMs','netMs','originalUnitMs','pureUnitMs'].includes(k));

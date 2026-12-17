@@ -79,7 +79,7 @@ async function verifyLiveProduction(fetchImpl = fetch) {
   const approved = productionRelease(), previous = pureRelease(), classified = classificationRelease();
   const prior = new Map(approved);
   for (const file of ['assets/wait-pure-panel.js', 'assets/wait-pure.css']) {
-    prior.set(file, execFileSync('git', ['show', 'e761fe4c022edbe461aaed515fc97d5f91cc93fe:' + file], { cwd: ROOT }));
+    prior.set(file, execFileSync('git', ['show', '2087f25f234643528e0c526ac2e5b8087caa3b9a:' + file], { cwd: ROOT }));
   }
   let matching = [approved, refreshAssetHashes(prior), primaryWaitRelease(), previousComparisonRelease(), previous, pairingRelease(), classified, previousProductionRelease()];
   for (const name of [...classified.keys()].filter((name) => name !== '.nojekyll')) {
