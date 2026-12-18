@@ -86,6 +86,13 @@ async function verifyLiveProduction(fetchImpl = fetch) {
   prior.set('assets/wait-pure-panel.js', '1abfbe0560cad7addf2c6133e8dfad1b91ab1c45e4dbf0a34c920b304d9f99ba');
   let matching = [approved, primaryWaitRelease(), previousComparisonRelease(), previous, pairingRelease(), classified, previousProductionRelease()].map(hashes);
   matching.push(prior);
+  // Verified production 87cc125 before flow medians; never mix release hashes.
+  const beforeMedians = hashes(approved);
+  beforeMedians.set('portal-X7K9M4Q2.html', '3487681b55012807d1816df5cf6dafc8647df4645844fe6e7b317c6517c8861b');
+  beforeMedians.set('portal-x7k9m4q2/index.html', 'cc4fb16ef297e27effe6cee7b089df812951a69499374a1d0110abb31261d0c0');
+  beforeMedians.set('assets/simple-mes.js', '38d5a1cc6dabfd9f109ff2e3e891aa30be8edb1939f70c3cf04f1a4d2561c0ed');
+  beforeMedians.set('assets/wait-pure-panel.js', '1a4b1d211a3a92d2316dcd00efbbee760cbfc9d1f16004b4a0964844ac879629');
+  matching.push(beforeMedians);
   for (const name of [...classified.keys()].filter((name) => name !== '.nojekyll')) {
     const response = await fetchImpl(`${SITE_URL}${name}?production-check=${Date.now()}`, { signal: AbortSignal.timeout(30000), cache: 'no-store' });
     if (!response.ok) throw new Error(`Cannot verify production ${name}: HTTP ${response.status}`);

@@ -82,6 +82,7 @@ function promote(ROOT,previous){
  edit('renderAll',s=>one(s,'    renderOperatorDetailSection(view);','    renderOperatorDetailSection(view);\n    window.MESIqrPanel.refresh(effectiveIqrContext(view.filteredWorkOrders));'));
  edit('renderShell',s=>one(one(s,'        <section class="panel section-block" id="waiting-analysis">','        <section class="panel section-block" id="machine-iqr-alerts"></section>\n        <section class="panel section-block" id="waiting-analysis">'),'固定版持續更新','<button type="button" id="iqr-bell">統計提醒</button>'));
  for(const name of ['exportAllAnalysisReport','exportRangeReport'])edit(name,s=>one(s,'      appendSheet(workbook, "站間等待分析", sheets.waitingSheet);','      appendSheet(workbook, "站間等待分析", sheets.waitingSheet);\n      appendEffectiveIqrSheets(workbook,scoped.workOrders);'));
+ require('./production-flow-medians.cjs')(edit);
  files.set('assets/simple-mes.js',Buffer.from(source));files.set('assets/effective-wait-primary.js',fs.readFileSync(path.join(ROOT,'assets/effective-wait-primary.js')));
  for(const name of ['iqr-alerts.js','iqr-panel.js','iqr-alerts.css'])files.set('assets/'+name,fs.readFileSync(path.join(ROOT,'assets',name)));
  for(const entry of ['portal-x7k9m4q2/index.html','portal-X7K9M4Q2.html']){
